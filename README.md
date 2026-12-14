@@ -132,8 +132,9 @@ While running, returns a tail of stdout for progress visibility. When complete, 
 
 All responses include `requested` model/effort, `launch` settings/mode, `observed`
 CLI metadata with provenance, `pid`, `termination`, and `termination_error`.
-Observed metadata may be unavailable (null). It is never filled from the request
-or model self-description. A CLI banner/event is not provider attestation.
+When a task succeeds but the effective effort is unknown, `effort_note` confirms
+success and states which effort Syndic passed or whether it used the CLI default.
+`observed.reasoning_effort` stays null. A CLI banner/event is not provider attestation.
 One exception: Codex's banner prints `none` for an effort nobody set, and Codex then runs the
 model's default. With no effort requested, `observed.reasoning_effort` is that default, read
 from `models_cache.json` in `CODEX_HOME` (else `~/.codex`), and `observed.source` says so. A

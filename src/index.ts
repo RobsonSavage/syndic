@@ -2,7 +2,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { EngineManager } from './engine.js';
+import { EngineManager, effortNote } from './engine.js';
 import { mcpProblem } from './defaults.js';
 import type { Task } from './types.js';
 import { readFileSync } from 'node:fs';
@@ -23,6 +23,7 @@ function taskInfo(task: Task): Record<string, unknown> {
     task_id: task.id, status: task.status, engine: task.engine,
     duration_ms: (task.completedAt ?? Date.now()) - task.startedAt,
     requested: task.requested, launch: task.launch, observed: task.observed,
+    effort_note: effortNote(task),
     pid: task.pid, termination: task.termination, termination_error: task.terminationError,
   };
 }

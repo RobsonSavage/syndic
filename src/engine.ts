@@ -31,6 +31,13 @@ function stripAnsi(str: string): string {
 // Launch banner
 // ---------------------------------------------------------------------------
 
+export function effortNote(task: Task): string | undefined {
+  if (task.status !== 'completed' || task.observed.reasoning_effort !== null) return undefined;
+  const effort = task.launch.reasoning_effort;
+  const launch = effort ? `Syndic passed ${effort} to the CLI.` : 'Syndic used the CLI default.';
+  return `Task completed successfully. The effective reasoning effort is unknown. ${launch}`;
+}
+
 // Codex prints the resolved model and reasoning effort in every mode. A caller
 // that omitted both has no other way to see what the CLI actually selected.
 function observeCodexBanner(task: Task, stderr: string): void {
@@ -216,7 +223,8 @@ export class EngineManager {
     const omitDefault = (value?: string) => !value?.trim() || value.trim().toLowerCase() === 'default' ? undefined : value.trim();
     // OpenCode review mode loads no user config, so an omitted model comes from the config's top-level "model".
     const launchModel = omitDefault(model) ?? (review && engine === 'opencode' ? await openCodeConfigModel() : undefined);
-    const launchEffort = omitDefault(reasoningEffort);
+    // OpenCode can only receive a variant as part of --model.
+    const launchEffort = engine === 'opencode' && !launchModel ? undefined : omitDefault(reasoningEffort);
     if (launchEffort !== undefined && engine === 'gemini') {
       throw new Error(`reasoning_effort is not supported for ${engine}.`);
     }

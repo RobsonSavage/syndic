@@ -4,6 +4,21 @@ import { mkdir, mkdtemp, readdir, readFile, rm, utimes, writeFile } from 'node:f
 import { join } from 'node:path';
 import { test } from 'node:test';
 
+test('unknown effort is a successful task with no confirmed effort', async () => {
+  const { effortNote } = await import('../dist/engine.js');
+  const task = { status: 'completed', launch: { reasoning_effort: 'xhigh' }, observed: { reasoning_effort: null } };
+  const message = 'Task completed successfully. The effective reasoning effort is unknown.';
+  assert.equal(effortNote(task), message + ' Syndic passed xhigh to the CLI.');
+  assert.equal(task.observed.reasoning_effort, null);
+  task.launch.reasoning_effort = null;
+  assert.equal(effortNote(task), message + ' Syndic used the CLI default.');
+  for (const status of ['running', 'stopping', 'failed', 'cancelled', 'timed_out']) {
+    assert.equal(effortNote({ ...task, status }), undefined);
+  }
+  task.observed.reasoning_effort = 'high';
+  assert.equal(effortNote(task), undefined);
+});
+
 test('engine launch overrides and defaults', async () => {
   const cwd = await mkdtemp(join(process.cwd(), '.syndic-test-'));
   const launches = [];
@@ -60,7 +75,9 @@ test('engine launch overrides and defaults', async () => {
     }
     {
       for (const engine of ['codex', 'opencode', 'claude']) {
-        await manager.run(engine, 'Inspect the task', cwd, undefined, false, false, undefined, 'max');
+        const task = await manager.run(engine, 'Inspect the task', cwd, undefined, false, false, undefined, 'max');
+        assert.equal(task.requested.reasoning_effort, 'max');
+        assert.equal(task.launch.reasoning_effort, engine === 'opencode' ? null : 'max');
         assert.equal(launches.at(-1).args.includes('--model'), false);
         // OpenCode 2 carries the variant inside --model, so an effort alone has nowhere to go.
         if (engine === 'opencode') assert.equal(launches.at(-1).args.includes('--variant'), false);
